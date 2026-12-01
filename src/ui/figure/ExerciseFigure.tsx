@@ -10,7 +10,7 @@ import { getFigureLook, useFigureLook, type FigureLook } from '../figurePref';
 
 const C = { near: '#d0d5dc', far: '#7b828d', gear: '#474d57', gearHi: '#69707b', tool: '#f3f1ec', toolFill: '#2a2e35', hot: '#ff6a1a', warm: '#b24a2c' };
 const FLOOR = 67.4;
-type FigureEx = Pick<ExerciseDef, 'id' | 'primary' | 'secondary' | 'type' | 'equipment'>;
+type FigureEx = Pick<ExerciseDef, 'id' | 'primary' | 'secondary' | 'type' | 'equipment'> & { focus?: string };
 
 const L = (p: V, q: V, w: number, color: string, key: string, extra: Record<string, unknown> = {}) =>
   <line key={key} x1={p[0]} y1={p[1]} x2={q[0]} y2={q[1]} stroke={color} strokeWidth={w} strokeLinecap="round" {...extra} />;
@@ -96,8 +96,9 @@ function furniture(sc: Scene, j: Joints, eq: Equipment): JSX.Element[] {
   const els: JSX.Element[] = [];
   const side = j.view === 'side';
   if (side && sc.bench) {
+    const fr = sc.bench === 'front' ? -1 : 1;
     const n = frontOf(j.hip, j.sh, true); const u = unit(j.hip, j.sh);
-    const p = add(add(j.hip, u, -1.5), n, -5.4), q = add(add(j.sh, u, DIM.NECK * 0.9), n, -5.4);
+    const p = add(add(j.hip, u, -1.5), n, -5.4 * fr), q = add(add(j.sh, u, fr > 0 ? DIM.NECK * 0.9 : 1), n, -5.4 * fr);
     els.push(L(p, q, 3, C.gear, 'bn'));
     if (Math.abs(u[0]) > 0.55) { els.push(L(mix(p, q, 0.12), [mix(p, q, 0.12)[0], FLOOR], 2, C.gear, 'bn1'), L(mix(p, q, 0.85), [mix(p, q, 0.85)[0], FLOOR], 2, C.gear, 'bn2')); }
     else els.push(L(p, [p[0], FLOOR], 2, C.gear, 'bn1'));
@@ -128,6 +129,9 @@ function furniture(sc: Scene, j: Joints, eq: Equipment): JSX.Element[] {
 function prop(p: Prop, key: string) {
   if (p[0] === 'l') return L([p[1], p[2]], [p[3], p[4]], p[5] ?? 2, C.gear, key);
   if (p[0] === 'r') return <rect key={key} x={p[1]} y={p[2]} width={p[3]} height={p[4]} rx={1.6} fill={C.gear} />;
+  if (p[0] === 'k') return <g key={key}>{L([p[1], p[3] + 1.6], [p[2], p[3] + 1.6], 3, C.gear, 'k')}{L([p[1] + 3, p[3] + 2], [p[1] + 3, FLOOR], 2, C.gear, 'k1')}{L([p[2] - 3, p[3] + 2], [p[2] - 3, FLOOR], 2, C.gear, 'k2')}</g>;
+  if (p[0] === 'p') return L([p[1], p[2]], [p[3], p[4]], p[5], C.gear, key);
+  if (p[0] === 'w') return L([p[1] - 1.2, 2], [p[1] - 1.2, FLOOR], 2.4, C.gear, key);
   return O([p[1], p[2]], p[3], C.gear, key);
 }
 
@@ -273,12 +277,12 @@ const hash = (t: string) => { let h = 2166136261; for (let i = 0; i < t.length; 
 let pumping = false;
 const keyOf = (ex: FigureEx, sc: Scene) => {
   let id = sceneIds.get(sc); if (!id) { id = hash(JSON.stringify(sc)); sceneIds.set(sc, id); }
-  return `${figNow()}${getFigureLook() === 'anatomia' ? '+anatomia' : ''}|${id}|${ex.equipment}|${ex.primary}|${ex.secondary.join(',')}`;
+  return `${figNow()}${getFigureLook() === 'anatomia' ? '+anatomia' : ''}|${id}|${ex.equipment}|${ex.primary}|${ex.secondary.join(',')}|${ex.focus ?? ''}`;
 };
 
 // Las figuras ya dibujadas se guardan en el dispositivo: al volver a abrir la app aparecen al instante, sin redibujarlas.
 // El número de versión se sube cuando cambia el dibujo, para descartar las guardadas.
-const STORE = 'thumb:8:';
+const STORE = 'thumb:9:';
 let hydrated: Promise<void> | null = null;
 const hydrate = () => (hydrated ??= (async () => {
   try {

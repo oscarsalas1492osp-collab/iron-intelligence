@@ -60,9 +60,14 @@ export function progressTone(pct: number): Tone {
 }
 
 /** Mapa de un ejercicio: músculo principal incandescente, secundarios en rojo oscuro. */
+/** Músculos de un ejercicio: el principal en brasa viva y los que acompañan en un ladrillo apagado, para que el principal se lea primero. */
+export const PRIMARY_TONE: Tone = { color: '#ff6a1a', glow: 1 };
+export const SECONDARY_TONE: Tone = { color: '#6b3324', glow: 0.08 };
 export function exerciseTones(primary: Muscle, secondary: Muscle[]): Tones {
   const tones: Tones = {};
-  for (const m of secondary) tones[m] = { color: '#8a3a28', glow: 0.18 };
-  tones[primary] = hotTone(0.75);
+  for (const m of secondary) tones[m] = SECONDARY_TONE;
+  tones[primary] = PRIMARY_TONE;
   return tones;
 }
+/** Grupos que se ven mejor desde atrás: el mapa y la figura parten mirando la espalda. */
+export const BACK_MUSCLES: Muscle[] = ['back', 'traps', 'lowerback', 'glutes', 'hamstrings', 'calves', 'triceps'];

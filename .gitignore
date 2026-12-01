@@ -18,3 +18,6 @@ __pycache__/
 
 # Animación 3D: lo que genera tools/anim (se vuelve a crear con generar.py)
 tools/anim/salida/
+
+# Auditoría de figuras: el volcado se vuelve a crear con tools/figuras/volcar.ts
+tools/figuras/ejercicios.json

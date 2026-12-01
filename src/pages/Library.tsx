@@ -5,7 +5,8 @@ import { isLibraryId } from '../domain/exerciseLibrary';
 import { BRANDS, LOAD_LABEL, MACHINES, ZONES, ZONE_LABEL, type Machine, type Zone } from '../domain/catalog/machines';
 import type { Category, Equipment, ExerciseDef, Measure, Muscle } from '../domain/types';
 import { useExercises } from '../hooks';
-import { exerciseTones } from '../domain/heat';
+import { BACK_MUSCLES, exerciseTones } from '../domain/heat';
+import { focusFromBack, focusMode } from '../ui/muscleFocus';
 import { BodyFigure } from '../ui/BodyFigure';
 import { Btn, Chip, Empty, Field, H2, Seg, Sheet, Stepper, Title, useAction, useUi } from '../ui/components';
 import { openPlans, usePlan } from '../ui/plan';
@@ -110,7 +111,7 @@ export function ExerciseDetail({ ex, onClose, onEdit }: { ex: ExerciseDef | null
           <div className="thumb aspect-square overflow-hidden rounded-panel">
             {ex.photo ? <img src={ex.photo} alt={ex.name} className="h-full w-full object-cover" /> : <ExerciseFigure ex={ex} animate size={220} className="h-full w-full" />}
           </div>
-          <div className="relative h-60 md:h-72"><BodyFigure tones={exerciseTones(ex.primary, ex.secondary)} className="absolute inset-0" /></div>
+          <div className="relative h-60 md:h-72"><BodyFigure key={ex.id} tones={exerciseTones(ex.primary, ex.secondary)} focus={{ muscle: ex.primary, mode: focusMode(ex.primary, ex.focus) }} initialView={BACK_MUSCLES.includes(ex.primary) || focusFromBack(focusMode(ex.primary, ex.focus)) ? 'back' : 'front'} className="absolute inset-0" /></div>
         </div>
         <div className="space-y-3">
           <div className="grid grid-cols-2 gap-2 text-sm">

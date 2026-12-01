@@ -7,6 +7,7 @@ import {
 } from 'three';
 import { loadFigure, type Figure } from './bodyModel';
 import { COLD } from '../domain/heat';
+import { FOCUS_GLSL, type FocusMode } from './muscleFocus';
 import { MUSCLES } from '../domain/muscles';
 import type { Muscle } from '../domain/types';
 import type { BodyProps } from './BodyMap';
@@ -14,15 +15,15 @@ import type { BodyProps } from './BodyMap';
 const isMuscle = (n: string): n is Muscle => (MUSCLES as string[]).includes(n);
 const reducedMotion = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-export interface Body3DProps extends BodyProps { onReady?: () => void; onError?: () => void; view?: 'front' | 'back'; figure?: Figure }
+export interface Body3DProps extends BodyProps { onReady?: () => void; onError?: () => void; view?: 'front' | 'back'; figure?: Figure; focus?: { muscle: Muscle; mode: FocusMode } | null }
 
-export default function Body3D({ tones, selected, onSelect, className, onReady, onError, view = 'front', figure = 'male' }: Body3DProps) {
+export default function Body3D({ tones, selected, onSelect, className, onReady, onError, view = 'front', figure = 'male', focus = null }: Body3DProps) {
   const host = useRef<HTMLDivElement>(null);
-  const api = useRef<{ setTones(t: BodyProps['tones'], sel: Muscle | null | undefined): void; face(v: 'front' | 'back'): void } | null>(null);
+  const api = useRef<{ setTones(t: BodyProps['tones'], sel: Muscle | null | undefined): void; face(v: 'front' | 'back'): void; setFocus(f: Body3DProps['focus']): void } | null>(null);
   const cb = useRef({ onSelect, onReady, onError });
   cb.current = { onSelect, onReady, onError };
-  const initial = useRef({ tones, selected, view });
-  initial.current = { tones, selected, view };
+  const initial = useRef({ tones, selected, view, focus });
+  initial.current = { tones, selected, view, focus };
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
@@ -54,6 +55,10 @@ export default function Body3D({ tones, selected, onSelect, className, onReady, 
     const pivot = new Group();
     scene.add(pivot);
     const mats = new Map<string, { mat: MeshStandardMaterial; color: Color; glow: number }>();
+    // Énfasis: una porción del grupo (deltoides posterior, pectoral superior…) brilla con toda su fuerza y el resto queda tenue.
+    const focusU = new Map<string, { value: number }>();
+    const cold = new Color(COLD.color);
+    const setFocus = (f: Body3DProps['focus']) => { for (const [g, u] of focusU) u.value = f && f.muscle === g ? f.mode : 0; request(); };
     const base = { yaw: 0, pitch: 0 };
     let yaw = 0, pitch = 0.04, vel = 0, targetYaw: number | null = null;
     let raf = 0, disposed = false, dirty = true, ready = false;
@@ -128,6 +133,17 @@ export default function Body3D({ tones, selected, onSelect, className, onReady, 
           // Los grupos de la app ganan la disputa de profundidad contra las capas internas que asoman debajo.
           polygonOffset: true, polygonOffsetFactor: muscle ? -3 : 2, polygonOffsetUnits: muscle ? -3 : 2,
         });
+        if (muscle) {
+          const u = { value: 0 }; focusU.set(name, u);
+          mat.onBeforeCompile = (sh) => {
+            sh.uniforms.uFocus = u; sh.uniforms.uCold = { value: cold };
+            sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRest;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest = position;');
+            sh.fragmentShader = sh.fragmentShader
+              .replace('#include <common>', `#include <common>\nvarying vec3 vRest;\nuniform int uFocus;\nuniform vec3 uCold;\nfloat focusK;${FOCUS_GLSL}`)
+              .replace('#include <color_fragment>', '#include <color_fragment>\nfocusK = focusWeight(uFocus, vRest);\ndiffuseColor.rgb = mix(mix(uCold, diffuseColor.rgb, 0.4), diffuseColor.rgb, focusK);')
+              .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= focusK;');
+          };
+        }
         o.material = mat;
         o.userData.group = name;
         if (muscle) mats.set(name, { mat, color: new Color(COLD.color), glow: 0 });
@@ -139,6 +155,7 @@ export default function Body3D({ tones, selected, onSelect, className, onReady, 
       pivot.add(model);
       fit();
       applyTones(initial.current.tones, initial.current.selected, reducedMotion());
+      setFocus(initial.current.focus);
       base.yaw = initial.current.view === 'back' ? Math.PI : 0;
       // Único momento animado: la figura gira hasta su posición mientras "se calienta".
       if (reducedMotion()) yaw = -0.42; else { yaw = -1.5; targetYaw = -0.42; }
@@ -180,6 +197,7 @@ export default function Body3D({ tones, selected, onSelect, className, onReady, 
 
     api.current = {
       setTones: (t, sel) => applyTones(t, sel),
+      setFocus,
       face: (v) => { const goal = (v === 'back' ? Math.PI : 0) - 0.42 - base.yaw; const turns = Math.round((yaw - goal) / (2 * Math.PI)); targetYaw = goal + turns * 2 * Math.PI; vel = 0; request(); },
     };
     void dirty;
@@ -199,6 +217,7 @@ export default function Body3D({ tones, selected, onSelect, className, onReady, 
 
   useEffect(() => { api.current?.setTones(tones, selected); }, [tones, selected]);
   useEffect(() => { api.current?.face(view); }, [view]);
+  useEffect(() => { api.current?.setFocus(focus); }, [focus?.muscle, focus?.mode]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (failed) return null;
   return <div ref={host} className={className} role="img" aria-label="Modelo anatómico 3D: arrastra para girar" />;
