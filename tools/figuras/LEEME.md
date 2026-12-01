@@ -31,6 +31,7 @@ Un séptimo argumento fuerza la cámara para comparar encuadres, por ejemplo `"&
 ## Otros
 
 - `volcar.ts` escribe `ejercicios.json` con la escena que le toca a cada ejercicio (`npx vite-node tools/figuras/volcar.ts`). El archivo no se sube al repositorio.
-- `medir.html` mide el modelo anatómico por grupo; de ahí salen los cortes de las máscaras de énfasis en `src/ui/muscleFocus.ts`.
+- `medir.html?g=back,lowerback` mide el modelo anatómico por grupo; de ahí salen los cortes de las máscaras de énfasis en `src/ui/muscleFocus.ts`.
+- `zona.html?x=0,0.07&y=0.95,1.15&lado=atras` dice qué grupo queda por fuera en una zona del cuerpo (así se vio que el dorsal tapa los lumbares).
 
 Después de cambiar escenas o el dibujo, sube la clave `STORE` de `src/ui/figure/ExerciseFigure.tsx` para que los teléfonos vuelvan a dibujar las miniaturas guardadas.

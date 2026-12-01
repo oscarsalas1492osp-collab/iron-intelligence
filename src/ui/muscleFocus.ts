@@ -51,3 +51,15 @@ float focusWeight(int mode, vec3 p) {
   if (mode == 8) return smoothstep(1.22, 1.29, p.y);
   return 1.0;
 }`;
+
+/**
+ * Zona lumbar: espalda baja junto a la columna. En el modelo anatómico los erectores quedan casi tapados por el dorsal
+ * y la fascia, y en la piel caen bajo el músculo de la espalda; esa zona se pinta con el tono de los lumbares.
+ */
+export function lumbarWeight(x: number, y: number, z: number): number {
+  return (1 - ss(0.056, 0.074, Math.abs(x))) * ss(0.93, 0.975, y) * (1 - ss(1.15, 1.21, y)) * (1 - ss(-0.05, -0.03, z));
+}
+export const LUMBAR_GLSL = `
+float lumbarWeight(vec3 p) {
+  return (1.0 - smoothstep(0.056, 0.074, abs(p.x))) * smoothstep(0.93, 0.975, p.y) * (1.0 - smoothstep(1.15, 1.21, p.y)) * (1.0 - smoothstep(-0.05, -0.03, p.z));
+}`;

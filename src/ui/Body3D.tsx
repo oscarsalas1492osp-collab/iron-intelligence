@@ -7,7 +7,7 @@ import {
 } from 'three';
 import { loadFigure, type Figure } from './bodyModel';
 import { COLD } from '../domain/heat';
-import { FOCUS_GLSL, type FocusMode } from './muscleFocus';
+import { FOCUS_GLSL, type FocusMode, LUMBAR_GLSL } from './muscleFocus';
 import { MUSCLES } from '../domain/muscles';
 import type { Muscle } from '../domain/types';
 import type { BodyProps } from './BodyMap';
@@ -58,6 +58,8 @@ export default function Body3D({ tones, selected, onSelect, className, onReady, 
     // Énfasis: una porción del grupo (deltoides posterior, pectoral superior…) brilla con toda su fuerza y el resto queda tenue.
     const focusU = new Map<string, { value: number }>();
     const cold = new Color(COLD.color);
+    // Los lumbares quedan casi tapados por el dorsal y la fascia: esa zona de la espalda baja se pinta con su mismo tono.
+    const lumbarU = { color: { value: new Color(COLD.color) }, glow: { value: 0 } };
     const setFocus = (f: Body3DProps['focus']) => { for (const [g, u] of focusU) u.value = f && f.muscle === g ? f.mode : 0; request(); };
     const base = { yaw: 0, pitch: 0 };
     let yaw = 0, pitch = 0.04, vel = 0, targetYaw: number | null = null;
@@ -96,6 +98,8 @@ export default function Body3D({ tones, selected, onSelect, className, onReady, 
           moving = true;
         }
       }
+      const lb = mats.get('lowerback');
+      if (lb) { lumbarU.color.value.copy(lb.mat.color); lumbarU.glow.value = lb.mat.emissiveIntensity; }
       pivot.rotation.set(base.pitch + pitch, base.yaw + yaw, 0);
       renderer.render(scene, camera);
       dirty = false;
@@ -133,15 +137,20 @@ export default function Body3D({ tones, selected, onSelect, className, onReady, 
           // Los grupos de la app ganan la disputa de profundidad contra las capas internas que asoman debajo.
           polygonOffset: true, polygonOffsetFactor: muscle ? -3 : 2, polygonOffsetUnits: muscle ? -3 : 2,
         });
-        if (muscle) {
-          const u = { value: 0 }; focusU.set(name, u);
+        // Zona lumbar (espalda baja, junto a la columna): la cubren el dorsal ('back') y capas sin grupo ('base').
+        const lumbar = name === 'back' || name === 'base';
+        const lumbarDecl = lumbar ? `\nuniform vec3 uLowC;\nuniform float uLowG;${LUMBAR_GLSL}` : '';
+        const lumbarColor = lumbar ? '\ndiffuseColor.rgb = mix(diffuseColor.rgb, uLowC, lumbarWeight(vRest));' : '';
+        const lumbarGlow = lumbar ? '\ntotalEmissiveRadiance = mix(totalEmissiveRadiance, uLowC * uLowG, lumbarWeight(vRest));' : '';
+        if (muscle || lumbar) {
+          const u = { value: 0 }; if (muscle) focusU.set(name, u);
           mat.onBeforeCompile = (sh) => {
-            sh.uniforms.uFocus = u; sh.uniforms.uCold = { value: cold };
+            sh.uniforms.uFocus = u; sh.uniforms.uCold = { value: cold }; sh.uniforms.uLowC = lumbarU.color; sh.uniforms.uLowG = lumbarU.glow;
             sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRest;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest = position;');
             sh.fragmentShader = sh.fragmentShader
-              .replace('#include <common>', `#include <common>\nvarying vec3 vRest;\nuniform int uFocus;\nuniform vec3 uCold;\nfloat focusK;${FOCUS_GLSL}`)
-              .replace('#include <color_fragment>', '#include <color_fragment>\nfocusK = focusWeight(uFocus, vRest);\ndiffuseColor.rgb = mix(mix(uCold, diffuseColor.rgb, 0.4), diffuseColor.rgb, focusK);')
-              .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= focusK;');
+              .replace('#include <common>', `#include <common>\nvarying vec3 vRest;\nuniform int uFocus;\nuniform vec3 uCold;\nfloat focusK;${FOCUS_GLSL}${lumbarDecl}`)
+              .replace('#include <color_fragment>', `#include <color_fragment>\nfocusK = ${muscle ? 'focusWeight(uFocus, vRest)' : '1.0'};\ndiffuseColor.rgb = mix(mix(uCold, diffuseColor.rgb, 0.4), diffuseColor.rgb, focusK);${lumbarColor}`)
+              .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\ntotalEmissiveRadiance *= focusK;${lumbarGlow}`);
           };
         }
         o.material = mat;

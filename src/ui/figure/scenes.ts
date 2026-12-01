@@ -78,7 +78,7 @@ export const SCENES: Record<string, Scene | string> = {
   'fly@b': { view: 'front', anchor: [33, 22], a: fr({ arm: [92, 84] }), b: fr({ hand: [2.6, 27], e: -1 }) },
   pushup: { view: 'side', cam: PUSH_CAM, a: PUSH_A, b: P(31, 58.5, 87, { hand: [44.5, 65], foot: [9, 63], ft: 20 }) },
   dip: { view: 'side', props: DIP_BARS, a: P(34, 42, 6, { hand: [36, 41.5], leg: [-8, -50] }), b: P(33, 48.5, 22, { hand: [36, 41.5], leg: [-20, -82] }) },
-  'dip@m': { view: 'side', bench: true, seat: true, pivot: [12, 44], a: P(26, 51, 2, { hand: [32, 40.5], foot: [40, 65] }), b: P(26, 51, 2, { hand: [31.5, 49.5], foot: [40, 65] }) },
+  'dip@m': { view: 'side', bench: true, seat: true, pivot: [13, 47], cam: { az: -0.3, el: 0.2 }, a: P(26, 51, 2, { hand: [28.6, 41.5], foot: [40, 65] }), b: P(26, 51, 2, { hand: [28.2, 52.4], foot: [40, 65] }), d3: { grip: 9, flare: 0.8, el: [-5, -2] } },
   press_oh: { view: 'side', a: st({ hand: [37.5, 25] }), b: st({ hand: [35, 7.8] }) },
   'press_oh@m': { view: 'side', bench: true, seat: true, a: P(26, 51, -4, { hand: [29, 33.5], foot: [40, 65] }), b: P(26, 51, -4, { hand: [26.6, 17.8], foot: [40, 65] }) },
   // ---- Hombros ----
@@ -126,7 +126,7 @@ export const SCENES: Record<string, Scene | string> = {
   deadlift: { view: 'side', a: P(34, 41, 2, { foot: [35, 65], arm: [3, 3] }), b: P(26, 50, 55, { foot: [35, 65], hand: [40, 56] }) },
   hipthrust: { view: 'side', load: 'hip', props: [['r', 5, 53.5, 15, 13.5]], a: P(33, 61, -50, { foot: [48.2, 65], hh: [1.5, -3.2], hd: 25 }), b: P(36, 53, -83, { foot: [48.2, 65], hh: [1.5, -3.2], hd: 40 }) },
   kickback: { view: 'side', anchor: [62, 64], load: 'ankle', props: [['l', 51, 30, 51, 67, 2]], a: P(32, 41, 35, { hand: [50, 31], foot2: [33, 65], foot: [31, 64.5] }), b: P(32, 41, 38, { hand: [50, 31], foot2: [33, 65], foot: [13, 53], ft: 10 }) },
-  backext: { view: 'side', cam: { az: -0.32, el: 0.24 }, props: [['l', 11, 66, 28, 49, 2.4], ['p', 25.4, 50.4, 33.9, 42.9, 3.6, 13], ['l', 6, 67, 40, 67, 2]], a: P(29, 45, 120, { leg: [-45, -45], hr: [2, 3], ft: 45 }), b: P(29, 45, 45, { leg: [-45, -45], hr: [2, 3], ft: 45 }) },
+  backext: { view: 'side', cam: { az: -1.0, el: 0.36 }, kit: ['hyper'], a: P(29, 45, 120, { leg: [-45, -45], hr: [2, 3], ft: 45 }), b: P(29, 45, 45, { leg: [-45, -45], hr: [2, 3], ft: 45 }) },
   legext: { view: 'side', bench: true, seat: true, load: 'ankle', a: P(24, 50, -12, { leg: [86, -6], hh: [4, 1.5] }), b: P(24, 50, -12, { leg: [86, 84], hh: [4, 1.5] }) },
   legcurl: { view: 'side', load: 'ankle', stack: [62, 30], props: [['r', 15, 55.6, 36, 3], ['l', 20, 58.6, 20, 67, 2], ['l', 46, 58.6, 46, 67, 2]], a: P(31, 52.5, 88, { leg: [-90, -88], arm: [60, 100] }), b: P(31, 52.5, 88, { leg: [-90, 165], arm: [60, 100] }) },
   'legcurl@m': { view: 'side', bench: true, seat: true, load: 'ankle', a: P(24, 50, -12, { leg: [86, 80], hh: [4, 1.5] }), b: P(24, 50, -12, { leg: [86, -28], hh: [4, 1.5] }) },
@@ -219,7 +219,7 @@ Object.assign(SCENES, {
   curl_high: { view: 'front', anchor: [26, 14], a: fr({ arm: [90, 90] }), b: fr({ arm: [90, 168] }) },
   susp_curl: { view: 'side', anchor: [62, 3], a: P(34, 44.2, -30, { foot: [46, 65], hand: [39.6, 22.3] }), b: P(34, 44.2, -30, { foot: [46, 65], hand: [30.5, 24.5] }), d3: { grip: 5, flare: 1.4, stance: 3.4 } },
   susp_tri: { view: 'side', anchor: [24, 2], a: P(37.8, 45.3, 35, { foot: [24, 65], hand: [49, 26.5] }), b: P(37.8, 45.3, 35, { foot: [24, 65], hand: [56.6, 23] }), d3: { grip: 3.4, flare: 1.4, stance: 3.4 } },
-  tri_machine: { view: 'side', bench: true, seat: true, kit: ['tri_pad'], pivot: [30.6, 42.5], a: P(24, 51, -4, { arm: [58, 175], foot: [38, 65] }), b: P(24, 51, -4, { arm: [58, 64], foot: [38, 65] }), d3: { grip: 4, flare: 0.6 } },
+  tri_machine: { view: 'side', bench: true, seat: true, kit: ['tri_pad'], pivot: [30.6, 42.5], cam: { az: 0.1, el: 0.16 }, a: P(24, 51, -4, { arm: [58, 150], foot: [38, 65] }), b: P(24, 51, -4, { arm: [58, 64], foot: [38, 65] }), d3: { grip: 4, flare: 0.6 } },
   'wrist_flex@c': { view: 'side', seat: true, anchor: [52, 65], a: P(24, 51, 28, { arm: [40, 88], foot: [38, 65], w: 40 }), b: P(24, 51, 28, { arm: [40, 88], foot: [38, 65], w: 150 }), d3: { grip: 4.6, stance: 5 } },
   roller: { view: 'side', load: 'none', kit: ['roller'], a: st({ arm: [88, 90], w: 60 }), b: st({ arm: [88, 90], w: 130 }), d3: { grip: 5, flare: 2 } },
   pinch: still('side', st({ arm: [3, 3] }), { load: 'none', kit: ['pinch'], d3: { grip: 7.6 } }),
@@ -318,7 +318,7 @@ SCENES['dip@m'] = { ...(SCENES['dip@m'] as Scene) };
 const NECK_SUP = P(44, 48, -90, { foot: [57, 65] }), NECK_PRO = P(44, 48, 90, { foot: [28, 63], ft: 20 });
 Object.assign(SCENES, {
   // Curl inclinado: sentado en el banco a 45–60°, brazos colgando por detrás del tronco.
-  curl_incline: { view: 'side', bench: true, a: P(46, 51, -55, { arm: [-8, -6], foot: [58, 65] }), b: P(46, 51, -55, { arm: [-8, 150], foot: [58, 65] }), d3: { grip: 7.4, flare: 0.4, stance: 4.2 } },
+  curl_incline: { view: 'side', bench: true, cam: { az: 0.95, el: 0.1 }, a: P(46, 51, -55, { arm: [-8, -6], foot: [58, 65], hd: 12 }), b: P(46, 51, -55, { arm: [-8, 150], foot: [58, 65], hd: 12 }), d3: { grip: 7.4, flare: 0.4, stance: 4.2 } },
   // Aperturas tumbado en banco plano entre dos poleas bajas.
   'fly_bench@c': { ...(SCENES.fly as Scene), anchor: [36, 62], anchorZ: 27 },
   // Remo en barra T con apoyo de pecho: tumbado en la almohadilla inclinada, palanca con su eje adelante y abajo.

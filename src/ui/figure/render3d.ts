@@ -13,7 +13,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import type { Equipment, ExerciseDef, Muscle } from '../../domain/types';
 import { ANAT, DIM, sameLimb, solve, type Joints, type Pose, type V } from './rig';
 import { loadFigure, loadSkin, type Figure, type SkinSource } from '../bodyModel';
-import { focusFromBack, focusMode, focusWeight } from '../muscleFocus';
+import { focusFromBack, focusMode, focusWeight, lumbarWeight } from '../muscleFocus';
 import { BACK_MUSCLES as BACK } from '../../domain/heat';
 import type { Kit, Prop, Scene } from './scenes';
 
@@ -298,10 +298,14 @@ class Anatomy {
       // Con énfasis, el grupo principal se enciende entero pero suave y la porción marcada con toda su fuerza.
       const pi = sk.groups.indexOf(ex.primary), P = sk.pos;
       const role = sk.groups.map((g) => (g === ex.primary ? 1 : ex.secondary.includes(g as Muscle) ? 0.5 : 0)), out = sk.heat.array as Float32Array, m = sk.map;
+      // La piel de la espalda baja cae sobre el dorsal: ahí manda el tono de los lumbares.
+      const li = sk.groups.indexOf('lowerback'), low = li >= 0 ? role[li] : 0;
       for (let i = 0; i < out.length; i++) {
         const ga = m[i * 4] & 31, gb = m[i * 4 + 1], b = m[i * 4 + 2] / 255;
         const f = mode && (ga === pi || gb === pi) ? 0.3 + 0.7 * focusWeight(mode, P[i * 3], P[i * 3 + 1], P[i * 3 + 2]) : 1;
-        out[i] = ((ga === pi ? f : role[ga]) * (1 - b) + (gb === pi ? f : role[gb]) * b) * (m[i * 4 + 3] / 255);
+        const h = ((ga === pi ? f : role[ga]) * (1 - b) + (gb === pi ? f : role[gb]) * b) * (m[i * 4 + 3] / 255);
+        const L = lumbarWeight(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]);
+        out[i] = L > 0 ? h + (low * 0.92 - h) * L : h;
       }
       sk.heat.needsUpdate = true;
       return;
@@ -415,6 +419,15 @@ class Gear {
     for (let i = 0; i < 10; i++) this.box(new Vector3(x, 2.1 + i * 1.22, z), alongX ? 7.4 : 6.4, 1.02, alongX ? 6.4 : 7.4, i % 2 ? M.iron : M.ironHi);
     for (const s of [-1, 1]) this.tube(new Vector3(x + (alongX ? s * 2 : 0), 14, z + (alongX ? 0 : s * 2)), new Vector3(x + (alongX ? s * 2 : 0), top - 3.6, z + (alongX ? 0 : s * 2)), 0.28, M.steel);
   }
+  /** Torre de polea: placas entre la columna (en `c`, al pie) y un segundo parante hacia `o`, base y travesaño arriba. */
+  cableTower(c: Vector3, h: number, o: Vector3) {
+    const a = new Vector3().crossVectors(o, Y3).normalize(), mid = c.clone().addScaledVector(o, 4.3), far = c.clone().addScaledVector(o, 8.6);
+    this.box(mid.clone().setY(0.6), 13, 1.2, 9, M.frame, o);
+    this.box(far.clone().setY(h / 2), 2.2, h, 2.2, M.frame);
+    this.box(mid.clone().setY(h - 1), 11, 2, 2.6, M.frame, o);
+    for (let i = 0; i < 9; i++) this.box(mid.clone().setY(1.9 + i * 1.18), 6, 1, 5.4, i % 2 ? M.iron : M.ironHi, o);
+    for (const s of [-1, 1]) this.tube(mid.clone().addScaledVector(a, s * 1.8).setY(12.6), mid.clone().addScaledVector(a, s * 1.8).setY(h - 2), 0.26, M.steel);
+  }
   /** Poste con cuerno para discos (máquinas de palanca). */
   horn(x: number, y: number, z: number) {
     this.tube(new Vector3(x, 0, z), new Vector3(x, y, z), 1.1, M.frame); this.box(new Vector3(x, 0.6, z), 9, 1.2, 8, M.frame);
@@ -499,8 +512,11 @@ class Gear {
       const zs = side ? (sc.anchorZ ? [-sc.anchorZ, sc.anchorZ] : [0]) : [this.farZ * 2.2];
       for (const x of xs) for (const z of zs) {
         const top = Math.min(6, sc.anchor[1] - 3);
-        this.box(w([x, (top + FLOOR) / 2], z), 2.6, FLOOR - top, 2.6, M.frame);                                  // columna
-        this.box(w([x, FLOOR - 0.6], z), 9, 1.2, 9, M.frame);                                                   // base
+        this.box(w([x, (top + FLOOR) / 2], z), 2.6, FLOOR - top, 2.6, M.frame);                                  // columna con la guía del carro
+        // Placas del lado de afuera, lejos del cuerpo: hacia el costado en un cruce de poleas, hacia atrás o adelante en el resto.
+        const o = side ? (sc.anchorZ ? Z3.clone().multiplyScalar(Math.sign(z) || 1) : X3.clone().multiplyScalar(Math.sign(x - cx) || 1))
+          : Math.abs(x - cx) > 0.5 ? X3.clone().multiplyScalar(Math.sign(x - cx)) : Z3.clone().multiplyScalar(Math.sign(this.farZ) || -1);
+        this.cableTower(w([x, FLOOR], z), FLOOR - top, o);
         this.box(w([x + (side ? 0 : 0), sc.anchor[1]], z), 3.2, 4.2, 3.2, M.frame);                             // carro de la polea
         this.disc(w([x, sc.anchor[1]], z), 1.9, 1, side ? Z : X, M.steel);
       }
@@ -931,7 +947,24 @@ class Gear {
       case 'foot_straps':
         for (const a of ankles) { this.tube(a.clone().add(new Vector3(0, 1, 0)), new Vector3(a.x + 4, 67, 0), 0.32, M.band); this.ring(a.clone(), 1.5, Y3, M.pad, 2); }
         break;
-      case 'hyper': break;
+      case 'hyper': {
+        // Banco de hiperextensión a 45°: almohadilla bajo la parte alta de los muslos, rodillo tras los tobillos,
+        // plataforma bajo los pies, viga diagonal y patas.
+        const hp = p.hip.clone().setZ(0), kn = kneeMid.clone().setZ(0), an = ankles[0].clone().add(ankles[1]).multiplyScalar(0.5).setZ(0);
+        const u = kn.clone().sub(hp).normalize(), n = new Vector3(-u.y, u.x, 0);            // muslo y su frente
+        const s = an.clone().sub(kn).normalize(), ns = new Vector3(-s.y, s.x, 0);           // tibia y su frente
+        const pad = hp.clone().addScaledVector(u, 4.4).addScaledVector(n, 4.3);
+        this.box(pad, 8.5, 3, 9.6, M.pad, u, n);
+        const roll = an.clone().addScaledVector(s, -1.6).addScaledVector(ns, -3);
+        this.tube(roll.clone().setZ(-5.2), roll.clone().setZ(5.2), 1.5, M.pad);
+        const plat = an.clone().addScaledVector(s, 2.5).addScaledVector(ns, 1.6);
+        this.box(plat, 1.2, 7.4, 12.5, M.frame, s, ns);
+        const lo = plat.clone().addScaledVector(s, 1.2), hi = pad.clone().addScaledVector(n, 2.3);
+        this.tube(lo, hi, 1.1, M.frame);
+        this.tube(roll, lo.clone().lerp(hi, 0.12), 0.8, M.frame);
+        for (const q of [lo, hi]) { this.tube(q, new Vector3(q.x, 0, 0), 1.1, M.frame); this.tube(new Vector3(q.x, 0.8, -7.5), new Vector3(q.x, 0.8, 7.5), 0.9, M.frame); }
+        break;
+      }
       case 'rotary': {
         // Rotación de tronco en máquina: almohadilla contra el pecho con asas a los lados, columna al suelo, asiento giratorio y torre detrás.
         const chest = p.sh.clone().lerp(p.hip, 0.24).addScaledVector(tf, 5.4);
